@@ -1,0 +1,67 @@
+# أدوار المستخدمين (من عرض التدريب CMS-TP-2026-1125-R01).
+# kb_roles: أسماء الأدوار كما وردت في عناوين دليلي المستخدم، ليقتصر البحث على أجزاء دور المستخدم.
+
+judge:
+  label_ar: قاضٍ
+  roles:
+    - key: court_president
+      label_ar: رئيس المحكمة / الدائرة
+      kb_roles: [رئيس محكمة / دائرة]
+    - key: court_member
+      label_ar: عضو المحكمة / الدائرة
+      kb_roles: [أعضاء المحكمة الإدارية, أعضاء محكمة القضاء الإداري]
+    - key: commissioners_president
+      label_ar: رئيس دائرة هيئة المفوضين
+      kb_roles: [رئيس المفوضيين]
+    - key: commissioner_member
+      label_ar: عضو هيئة المفوضين
+      kb_roles: [عضو هيئة مفوضى الدولة]
+    - key: technical_office
+      label_ar: عضو المكتب الفني
+      kb_roles: []
+    - key: courts_president
+      label_ar: رئيس المحاكم
+      kb_roles: [رئيس المحاكم]
+
+employee:
+  label_ar: موظف
+  roles:
+    - key: filing
+      label_ar: موظف الشباك الواحد (الإيداع)
+      kb_roles: [موظف الإيداع]
+    - key: filing_reviewer
+      label_ar: مراجع الإيداع
+      kb_roles: [مراجع الايداع]
+    - key: fees
+      label_ar: موظف الرسوم
+      kb_roles: [موظف الرسوم]
+    - key: bailiff
+      label_ar: المحضر (الإعلانات)
+      kb_roles: [موظف المحضرين]
+    - key: schedule_manager
+      label_ar: مدير الجدول
+      kb_roles: []
+    - key: court_secretary
+      label_ar: سكرتير المحكمة
+      kb_roles: []
+    - key: commissioners_secretary
+      label_ar: سكرتير المفوضين
+      kb_roles: []
+    - key: copyist
+      label_ar: الناسخ
+      kb_roles: []
+    - key: language_reviewer
+      label_ar: المراجع اللغوي
+      kb_roles: []
+    - key: outgoing
+      label_ar: موظف الصادر
+      kb_roles: [موظف الصادر]
+    - key: copies_certificates
+      label_ar: موظف الصور والشهادات
+      kb_roles: [موظف صور وشهادات]
+    - key: archive
+      label_ar: موظف الحفظ
+      kb_roles: [موظف الحفظ]
+    - key: contact_point
+      label_ar: نقطة الاتصال بالمحكمة
+      kb_roles: []

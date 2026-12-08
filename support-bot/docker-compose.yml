@@ -1,0 +1,15 @@
+services:
+  bot:
+    build: .
+    env_file: .env
+    restart: unless-stopped
+    volumes:
+      - ./kb:/app/kb          # المستندات وقاعدة المعرفة المبنية وردود المراجعين
+      - ./data:/app/data      # قاعدة بيانات البوت ووسائط البلاغات
+      - ./config:/app/config  # الإعدادات قابلة للتعديل دون إعادة بناء الصورة
+  ingest:
+    build: .
+    profiles: [tools]         # docker compose run --rm ingest
+    volumes:
+      - ./kb:/app/kb
+    command: ["python", "-m", "app.kb.ingest"]

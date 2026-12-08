@@ -16,4 +16,11 @@ responsibility:
   infrastructure:  {path: council, note_ar: فريق البنية التحتية بالمجلس}
   application_bug: {path: vendor,  note_ar: المستوى الثاني بالشركة}
 
+# قواعد التوجيه: أول قاعدة تطابق كل شروط match تُطبَّق. الشروط المتاحة:
+#   responsibility, severity, category, site (المقر), court (المحكمة), role (مفتاح الدور), kind (judge|employee)
+# القيمة نص واحد أو قائمة. مثال:
+#   - match: {responsibility: application_bug, site: "مبنى مجمع محاكم مجلس الدولة بالقاهرة الجديدة"}
+#     jira_project: CMS
+#     jira_component: غرفة عمليات القاهرة الجديدة
+#     telegram_mention: support_lead
 rules: []

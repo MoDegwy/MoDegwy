@@ -15,6 +15,7 @@ status_ar:
   escalated: مسجَّل وينتظر الفحص
   in_progress: جارٍ العمل عليه
   solved: تم الحل وينتظر تأكيدكم
+  linked: مرتبط ببلاغ مماثل قيد العمل
   resolved: مغلق
   rejected: مرفوض
   cancelled: ملغى

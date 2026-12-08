@@ -99,7 +99,11 @@ class Engine:
         self.routing = config.load("routing")
         self.sla_cfg = config.load("sla")
         from app.core.followup import Followup
+        from app.core.incidents import Incidents
+        from app.core.learning import Learning
         self.followup = Followup(self)
+        self.incidents = Incidents(self)
+        self.learning = Learning(self)
 
     # ================================================================ أدوات
     def _role(self, user: User) -> dict:
@@ -134,6 +138,9 @@ class Engine:
         if self.reviewers_chat_id and chat_id == self.reviewers_chat_id:
             return self._reviewer_text(tg_id, text, sender)
         if self.support_chat_id and chat_id == self.support_chat_id:
+            if text.split(maxsplit=1)[0].split("@")[0] == "/update":
+                parts = text.split(maxsplit=1)
+                return self.learning.add_update(parts[1] if len(parts) > 1 else "", sender)
             return self.followup.on_support_text(tg_id, text, sender)
         if chat_id != tg_id:
             return []  # البوت لا يرد على رسائل الجروبات الأخرى
@@ -208,9 +215,17 @@ class Engine:
             if not self.reviewers_chat_id or chat_id != self.reviewers_chat_id:
                 return []
             return self._review_button(tg_id, data, sender)
-        if data.startswith("sp:"):
+        if data.startswith("fq:"):
+            if not self.reviewers_chat_id or chat_id != self.reviewers_chat_id:
+                return []
+            return self.learning.on_button(tg_id, data, sender)
+        if data.startswith(("sp:", "ic:", "up:")):
             if not self.support_chat_id or chat_id != self.support_chat_id:
                 return []
+            if data.startswith("ic:"):
+                return self.incidents.on_button(tg_id, data, sender)
+            if data.startswith("up:"):
+                return self.learning.on_update_button(tg_id, data, sender)
             return self.followup.on_support_button(tg_id, data, sender)
         if chat_id != tg_id:
             return []
@@ -481,6 +496,9 @@ class Engine:
         return r
 
     def _escalate(self, ticket: Ticket) -> list[Out]:
+        parent = self.incidents.find_duplicate(ticket)
+        if parent:
+            return self.incidents.link(ticket, parent)
         user = self.store.get_user(ticket.tg_id)
         route = self._route(ticket)
         now = self.clock()
@@ -620,6 +638,8 @@ class Engine:
 
     def _reviewer_text(self, reviewer_id: int, text: str, sender: str | None) -> list[Out]:
         rev = self.store.get_user(reviewer_id)
+        if rev.state == "rv_faq_edit":
+            return self.learning.on_edit_text(reviewer_id, text, sender)
         if rev.state != "rv_edit":
             return []
         draft = self.store.get_draft(rev.state_data.get("draft", -1))
@@ -638,6 +658,8 @@ class Engine:
         self.store.save_draft(draft)
         self._record(ticket, draft, final, draft.status, sender)
         out = [Out(self.reviewers_chat_id, f"تمت مراجعة المسودة #{draft.id}: {draft.status}.")]
+        if outcome != "rejected":
+            out += self.learning.from_reviews(ticket.description, final or draft.text, draft.category)
         if outcome == "rejected":
             ticket.analysis["needs_escalation"] = True
             self.store.save_ticket(ticket)

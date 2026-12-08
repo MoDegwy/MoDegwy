@@ -73,6 +73,7 @@ class TelegramBot:
         self.media_dir = Path(media_dir)
         self.app = Application.builder().token(token).post_init(self._post_init).build()
         self.app.add_handler(CommandHandler("chatid", self.on_chatid))
+        self.app.add_handler(CommandHandler("update", self.on_update_cmd))
         self.app.add_handler(CommandHandler(["start", "menu", "cancel", "profile", "mine"], self.on_command))
         self.app.add_handler(CallbackQueryHandler(self.on_button))
         self.app.add_handler(MessageHandler(filters.PHOTO | filters.VIDEO | filters.Document.ALL, self.on_media))
@@ -102,6 +103,13 @@ class TelegramBot:
     async def on_chatid(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
         """لإعداد البوت: يعرض معرّف الجروب لنسخه إلى SUPPORT_CHAT_ID أو REVIEWERS_CHAT_ID."""
         await update.message.reply_text(f"معرّف هذه المحادثة: {update.effective_chat.id}")
+
+    async def on_update_cmd(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
+        """/update في جروب الدعم: تسجيل تحديث على المنظومة في سجل التحديثات."""
+        parts = (update.message.text or "").split(maxsplit=1)
+        text = "/update " + (parts[1] if len(parts) > 1 else "")
+        await self._run(self.engine.on_text, update.effective_user.id, update.effective_chat.id, text,
+                        self._sender(update))
 
     async def on_text(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
         await self._run(self.engine.on_text, update.effective_user.id, update.effective_chat.id,

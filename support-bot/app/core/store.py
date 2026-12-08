@@ -79,6 +79,7 @@ create index if not exists tickets_user on tickets(tg_id, status);
 create table if not exists drafts (id integer primary key autoincrement, ticket_id integer not null,
     status text not null, category text, data text not null);
 create index if not exists drafts_status on drafts(status);
+create table if not exists suggestions (id integer primary key autoincrement, data text not null);
 """
 
 
@@ -147,6 +148,21 @@ class Store:
         if status:
             q, args = q + " where status=?", (status,)
         return [Draft(**json.loads(r[0])) for r in self._db.execute(q + " order by id", args)]
+
+    # ---------- اقتراحات الأسئلة الشائعة ----------
+    def save_suggestion(self, sid: int | None, data: dict) -> int:
+        with self._lock, self._db:
+            if sid is None:
+                sid = self._db.execute("insert into suggestions (data) values ('{}')").lastrowid
+            self._db.execute("update suggestions set data=? where id=?", (json.dumps(data, ensure_ascii=False), sid))
+        return sid
+
+    def get_suggestion(self, sid: int) -> dict | None:
+        row = self._db.execute("select data from suggestions where id=?", (sid,)).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def suggestions(self) -> list[tuple[int, dict]]:
+        return [(i, json.loads(d)) for i, d in self._db.execute("select id, data from suggestions order by id")]
 
     def category_stats(self) -> dict[str, dict]:
         """لكل فئة: عدد المسودات المراجَعة، وعدد المعتمدة بدون تعديل."""

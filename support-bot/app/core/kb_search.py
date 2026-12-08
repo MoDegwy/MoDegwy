@@ -74,6 +74,13 @@ class KnowledgeBase:
                                     text=f"{r.get('الأعراض', '')}\nالحل: {r.get('الحل', '')}",
                                     role=r.get("الدور") or None,
                                     meta={"category": r.get("الفئة"), "escalation": r.get("جهة التصعيد")}))
+        updates = kb_dir / "updates.csv"
+        if updates.exists():
+            with open(updates, encoding="utf-8-sig", newline="") as fh:
+                for i, r in enumerate(csv.DictReader(fh)):
+                    docs.append(Doc(id=f"update:{i}", kind="updates", title=f"تحديث {r.get('التاريخ', '')}",
+                                    text=f"تحديث على المنظومة بتاريخ {r.get('التاريخ', '')}: {r.get('التحديث', '')}",
+                                    source="kb/updates.csv"))
         reviews = kb_dir / "reviews.jsonl"
         if reviews.exists():
             for i, line in enumerate(reviews.read_text(encoding="utf-8").splitlines()):

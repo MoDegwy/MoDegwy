@@ -134,19 +134,49 @@ class Followup:
         fu.update({"solution": solution, "solved_at": self.e.clock().isoformat(), "solved_via": source,
                    "solved_by": by})
         self.e.store.save_ticket(t)
-        return [self._Out(t.tg_id, f"✅ بلاغكم {t.jira_key}:\n{solution}\n\nهل تم حل المشكلة فعلًا؟",
-                          self._confirm_buttons(t))]
+        out = [self._Out(t.tg_id, f"✅ بلاغكم {t.jira_key}:\n{solution}\n\nهل تم حل المشكلة فعلًا؟",
+                         self._confirm_buttons(t))]
+        # البلاغات المماثلة المرتبطة: يُبلَّغ أصحابها بنفس الحل
+        for c in self.e.incidents.children(t):
+            if c.status == "linked":
+                c.status = "solved"
+                self._fu(c).update({"solution": solution, "solved_at": fu["solved_at"], "solved_via": "parent"})
+                self.e.store.save_ticket(c)
+                out.append(self._Out(c.tg_id, f"✅ البلاغ المماثل {t.jira_key} الذي أُضيف إليه بلاغكم:\n{solution}"
+                                              "\n\nهل تم حل المشكلة لديكم؟", self._confirm_buttons(c)))
+        return out
 
     def on_user_confirm(self, tg_id: int, tid: int, solved: bool) -> list["Out"]:
         t = self.e.store.get_ticket(tid)
         if not t or t.tg_id != tg_id or t.status != "solved":
             return []
         fu = self._fu(t)
+        parent_id = t.analysis.get("linked_to")
         if solved:
             t.status = "resolved"
             self.e.store.save_ticket(t)
+            if parent_id:
+                return [self._Out(tg_id, "سعدنا بخدمتكم. تم إغلاق البلاغ.")]
             self._suggest_solution(t)
-            return [self._Out(tg_id, "سعدنا بخدمتكم. تم إغلاق البلاغ.")]
+            return [self._Out(tg_id, "سعدنا بخدمتكم. تم إغلاق البلاغ.")] + self.e.learning.from_solved_ticket(t)
+        if parent_id:
+            # بلاغ مرتبط لم يُحل عند صاحبه: يُعاد فتح البلاغ الأصلي ويبقى المرتبط معلّقًا عليه
+            t.status = "linked"
+            self.e.store.save_ticket(t)
+            parent = self.e.store.get_ticket(parent_id)
+            if parent and parent.status in ("solved", "resolved"):
+                parent.status = "escalated"
+                pfu = self._fu(parent)
+                pfu["reopened"] = pfu.get("reopened", 0) + 1
+                self.e.store.save_ticket(parent)
+                self.e.jira.add_label(parent.jira_key, "reopened-by-user")
+            self.e.jira.comment(t.jira_key, [f"أفاد صاحب البلاغ المرتبط رقم {t.id} بأن المشكلة مستمرة لديه."])
+            out = [self._Out(tg_id, f"تمت إعادة فتح البلاغ {t.jira_key}، وأُبلغ فريق الدعم.")]
+            if self.e.support_chat_id and parent:
+                out.append(self._Out(self.e.support_chat_id,
+                                     f"⚠️ {t.jira_key}: صاحب بلاغ مرتبط أفاد بأن المشكلة مستمرة لديه.",
+                                     self.support_buttons(parent)))
+            return out
         # إعادة فتح: لا يتغير موعد الـ SLA الأصلي
         t.status = "escalated"
         fu["reopened"] = fu.get("reopened", 0) + 1

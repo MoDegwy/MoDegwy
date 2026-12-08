@@ -80,6 +80,7 @@ create table if not exists drafts (id integer primary key autoincrement, ticket_
     status text not null, category text, data text not null);
 create index if not exists drafts_status on drafts(status);
 create table if not exists suggestions (id integer primary key autoincrement, data text not null);
+create table if not exists meta (key text primary key, value text);
 """
 
 
@@ -163,6 +164,15 @@ class Store:
 
     def suggestions(self) -> list[tuple[int, dict]]:
         return [(i, json.loads(d)) for i, d in self._db.execute("select id, data from suggestions order by id")]
+
+    # ---------- قيم عامة (مثل آخر تقرير أسبوعي أُرسل) ----------
+    def get_meta(self, key: str) -> str | None:
+        row = self._db.execute("select value from meta where key=?", (key,)).fetchone()
+        return row[0] if row else None
+
+    def set_meta(self, key: str, value: str) -> None:
+        with self._lock, self._db:
+            self._db.execute("insert or replace into meta values (?,?)", (key, value))
 
     def category_stats(self) -> dict[str, dict]:
         """لكل فئة: عدد المسودات المراجَعة، وعدد المعتمدة بدون تعديل."""

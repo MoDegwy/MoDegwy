@@ -52,6 +52,7 @@ def build_engine(s: config.Settings | None = None) -> Engine:
         reviewers_chat_id=s.reviewers_chat_id,
         reviews_path=kb_dir / "reviews.jsonl",
         kb_build=s.kb_build,
+        reports_dir=s.data_dir / "reports",
     )
 
 

@@ -87,11 +87,12 @@ def fmt_time(dt: datetime, cal: sla.Calendar) -> str:
 class Engine:
     def __init__(self, *, store: Store, kb: KnowledgeBase, ref: Reference, analyzer: Analyzer, jira: JiraClient,
                  support_chat_id: int | None, reviewers_chat_id: int | None, reviews_path: Path,
-                 kb_build: Path, cal: sla.Calendar | None = None, clock=now_utc):
+                 kb_build: Path, cal: sla.Calendar | None = None, clock=now_utc, reports_dir: Path | None = None):
         self.store, self.kb, self.ref, self.analyzer, self.jira = store, kb, ref, analyzer, jira
         self.support_chat_id, self.reviewers_chat_id = support_chat_id, reviewers_chat_id
         self.reviews_path = reviews_path
         self.kb_build = Path(kb_build)
+        self.reports_dir = Path(reports_dir) if reports_dir else self.kb_build / "reports"
         self.cal = cal or sla.Calendar.from_config()
         self.clock = clock
         self.roles = config.load("roles")
@@ -104,6 +105,8 @@ class Engine:
         self.followup = Followup(self)
         self.incidents = Incidents(self)
         self.learning = Learning(self)
+        from app.core.reports import Reports
+        self.reports = Reports(self)
 
     # ================================================================ أدوات
     def _role(self, user: User) -> dict:
@@ -135,6 +138,10 @@ class Engine:
 
     def on_text(self, tg_id: int, chat_id: int, text: str, sender: str | None = None) -> list[Out]:
         text = (text or "").strip()
+        staff = {c for c in (self.support_chat_id, self.reviewers_chat_id) if c}
+        if chat_id in staff and text.split(maxsplit=1)[:1] and \
+                text.split(maxsplit=1)[0].split("@")[0] in ("/stats", "/dashboard"):
+            return self.reports.on_command(chat_id, text)
         if self.reviewers_chat_id and chat_id == self.reviewers_chat_id:
             return self._reviewer_text(tg_id, text, sender)
         if self.support_chat_id and chat_id == self.support_chat_id:
@@ -408,6 +415,9 @@ class Engine:
                          validity_note_ar="تعذّر التحليل الآلي", summary_ar=ticket.description[:80],
                          answer_ar=T["referred"], confidence=0.0, used_sources=[], missing_info=[],
                          needs_escalation=True)
+        engine_name = "fallback" if a.validity_note_ar == "تعذّر التحليل الآلي" else \
+            (getattr(self.analyzer, "last_engine", None) or getattr(self.analyzer, "name", None))
+        ticket.analysis["engine"] = engine_name
         if howto and a.responsibility == "unknown" and not a.needs_escalation:
             a.responsibility = "usage_error"
         if a.responsibility != "application_bug":

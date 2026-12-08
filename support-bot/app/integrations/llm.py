@@ -126,6 +126,7 @@ def build_user_message(report: str, profile: dict, sources: list[dict], examples
 
 class ClaudeAnalyzer:
     """تحليل عبر Claude API. المفتاح من ANTHROPIC_API_KEY (أو ant auth login)."""
+    name = "claude"
 
     def __init__(self, model: str = "claude-opus-5-5", client=None):
         import anthropic

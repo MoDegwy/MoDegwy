@@ -79,6 +79,7 @@ class NaiveBayes:
 
 
 class LocalAnalyzer:
+    name = "local"
     def __init__(self, kb_dir: Path, cfg: dict | None = None):
         self.kb_dir = Path(kb_dir)
         self.cfg = cfg or config.load("local")
@@ -239,13 +240,17 @@ class HybridAnalyzer:
         self.threshold = threshold if threshold is not None else \
             (local.cfg.get("thresholds") or {}).get("hybrid_claude_below", 0.6)
         self.remote_calls = 0
+        self.last_engine = "local"
 
     def analyze(self, **kw) -> Analysis | None:
         a = self.local.analyze(**kw)
         if a and a.confidence >= self.threshold:
+            self.last_engine = "local"
             return a
         self.remote_calls += 1
-        return self.remote.analyze(**kw) or a
+        r = self.remote.analyze(**kw)
+        self.last_engine = "claude" if r else "local"
+        return r or a
 
     def check_screenshot(self, image: bytes, media_type: str) -> ScreenshotCheck | None:
         c = self.local.check_screenshot(image, media_type)

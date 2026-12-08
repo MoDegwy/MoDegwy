@@ -52,7 +52,7 @@ class Followup:
     # ------------------------------------------------------------ الدورة الدورية
     def tick(self) -> list["Out"]:
         out: list = []
-        for fn in (self.sync_jira, self.check_sla, self.remind_reviewers):
+        for fn in (self.sync_jira, self.check_sla, self.remind_reviewers, self.e.reports.tick):
             try:
                 out += fn()
             except Exception:  # noqa: BLE001 — فشل جزء لا يوقف البقية

@@ -1,0 +1,19 @@
+# التقارير ولوحة الإحصاءات (المرحلة 4)
+
+# الفترة الافتراضية للأمرين /stats و /dashboard (بالأيام)
+default_days: 30
+
+# التقرير الأسبوعي التلقائي إلى جروب الدعم (آخر يوم عمل في الأسبوع)
+weekly:
+  enabled: true
+  day: wednesday        # saturday | sunday | monday | tuesday | wednesday | thursday | friday
+  time: "16:00"         # بتوقيت القاهرة
+  days: 7               # فترة التقرير
+  send_dashboard: true  # إرفاق لوحة HTML مع الملخص
+  also_to_reviewers: true
+
+# عدد أكثر الفئات تكرارًا في التقرير
+top_categories: 8
+
+# تقدير تكلفة Claude لكل استدعاء (دولار) — للعرض فقط
+claude_cost_per_call_usd: 0.07

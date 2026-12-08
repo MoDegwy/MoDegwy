@@ -41,7 +41,23 @@ def _int(name: str) -> int | None:
     return int(v) if v else None
 
 
+def load_env_file(path: Path | None = None) -> None:
+    """قراءة ملف .env (عند التشغيل بدون Docker). القيم الموجودة في البيئة لها الأولوية."""
+    path = path or ROOT / ".env"
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        key, val = key.strip(), val.split(" #", 1)[0].strip().strip('"').strip("'")
+        if key and val and key not in os.environ:
+            os.environ[key] = val
+
+
 def settings() -> Settings:
+    load_env_file()
     review = load("review")
     return Settings(
         telegram_token=os.environ.get("TELEGRAM_BOT_TOKEN"),

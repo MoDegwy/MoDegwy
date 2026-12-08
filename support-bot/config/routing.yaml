@@ -1,0 +1,19 @@
+# توجيه البلاغات — توجيه افتراضي إلى أن تصل مصفوفة التوجيه من المستشار.
+# عند وصولها: تُملأ القواعد في rules، دون أي تعديل في الكود.
+
+default:
+  jira_project: SUPPORT          # يُستبدل بمفتاح المشروع الحقيقي
+  jira_component: null
+  telegram_mention: null         # اسم مستخدم تيليجرام للمسؤول الذي يُذكر في جروب الدعم
+
+# مساران للتصعيد بحسب العقد:
+# - council: مسؤولية المجلس (تصحيح بيانات، صلاحيات، بنية تحتية)
+# - vendor:  مسؤولية الشركة (أعطال التطبيق) — تذكرة بتصنيف SLA
+responsibility:
+  usage_error:     {path: none,    note_ar: يرد البوت بالحل ولا تُفتح تذكرة}
+  data_correction: {path: council, note_ar: أدمن المجلس}
+  permissions:     {path: council, note_ar: أدمن المجلس}
+  infrastructure:  {path: council, note_ar: فريق البنية التحتية بالمجلس}
+  application_bug: {path: vendor,  note_ar: المستوى الثاني بالشركة}
+
+rules: []

@@ -1,0 +1,16 @@
+# مستندات المجلس الداخلية ومخرجات بنائها: لا تُرفع إلى Git
+kb/sources/**
+!kb/sources/*/
+!kb/sources/*/.gitkeep
+kb/build/
+
+# أسرار
+.env
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.egg-info/
+reports/

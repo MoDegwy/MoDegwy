@@ -1,0 +1,60 @@
+# شروط اكتمال البلاغ قبل فتح تذكرة (دور المستوى الأول)
+# البلاغ الناقص لا يُصعَّد: «المشكلة غير الموثقة لا تُعالج»،
+# وعدّاد SLA على الشركة لا يبدأ إلا والبلاغ مستوفٍ للبيانات.
+
+required_fields:
+  - key: username
+    label_ar: اسم المستخدم (الحساب) على المنظومة
+    source: profile          # يُحفظ عند التسجيل ولا يُسأل عنه مرة أخرى
+  - key: role
+    label_ar: الدور
+    source: profile
+  - key: court
+    label_ar: المحكمة أو الدائرة
+    source: profile_or_ask   # يُختار من قائمة البيانات الرئيسية، لا يُكتب يدويًّا
+  - key: screenshot
+    label_ar: صورة شاشة واضحة كاملة
+    source: ask
+    checks:
+      - id: full_screen
+        rule_ar: الصورة للشاشة كاملة وليست مقصوصة
+      - id: url_bar_visible
+        rule_ar: شريط العنوان (الرابط) ظاهر أعلى الصورة
+        expect_text: cms.esc.gov.eg
+      - id: role_visible
+        rule_ar: الدور الحالي للمستخدم ظاهر في الصورة
+      - id: readable
+        rule_ar: الصورة واضحة ومقروءة (ليست مصوّرة بالموبايل من بعيد أو مهزوزة)
+    reject_message_ar: >
+      برجاء إرسال صورة شاشة كاملة وواضحة يظهر فيها الرابط في أعلى الصفحة
+      والدور الحالي، حتى يمكن فحص المشكلة.
+
+optional_fields:
+  - key: case_number
+    label_ar: رقم الدعوى والسنة (إن كانت المشكلة تخص دعوى)
+  - key: scenario
+    label_ar: السيناريو أو الخطوات التي حدثت بها المشكلة
+    prompt_ar: إن أمكن، اكتب الخطوات التي قمت بها بالترتيب حتى ظهرت المشكلة.
+  - key: error_message
+    label_ar: نص رسالة الخطأ
+
+# التحقق من أن الشكوى حقيقية وفي محلها قبل التصعيد
+validity_checks:
+  - id: role_authorized
+    rule_ar: هل الشاشة أو الإجراء من صلاحية دور المستخدم أصلًا؟ (قوائم الوظائف)
+    on_fail: usage_error     # يُرد بالحل ولا تُفتح تذكرة
+  - id: intended_behavior
+    rule_ar: هل السلوك تغيير مقصود موجود في سجل التحديثات؟
+    on_fail: explain_update
+  - id: data_entry
+    rule_ar: هل السبب إدخال بيانات خاطئ من المستخدم؟
+    on_fail: data_correction # مسار المجلس، لا الشركة
+  - id: known_solution
+    rule_ar: هل للمشكلة حل معروف في قاعدة المعرفة؟
+    on_fail: answer_from_kb
+  - id: duplicate
+    rule_ar: هل هي نفس مشكلة مفتوحة من مستخدم آخر؟
+    on_fail: link_to_existing_ticket
+  - id: test_environment
+    rule_ar: هل الصورة من بيئة اختبار أو تدريب وليست الإنتاج؟
+    on_fail: reject_non_production

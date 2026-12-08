@@ -1,0 +1,42 @@
+# اتفاقية مستوى الخدمة — من العرض الفني لشركة الحلول المتكاملة للموانئ (ISFP)، 26 نوفمبر 2026، البند 2.1.4
+# الأزمنة تُحسب بساعات العمل فقط، ولا يبدأ العدّاد إلا عندما يكون البلاغ مستوفيًا للبيانات.
+
+working_hours:
+  days: [saturday, sunday, monday, tuesday, wednesday]   # الخيار الثاني في العقد: السبت إلى الأربعاء
+  start: "09:00"
+  end: "17:00"
+  timezone: Africa/Cairo
+  holidays_file: config/holidays.yaml
+
+severities:
+  critical:
+    label_ar: حرج
+    description_ar: توقف كامل للنظام
+    resolution_hours: 4            # ساعات عمل
+    phone_escalation: true         # العقد يشترط الإبلاغ الهاتفي للشركة
+    penalty_percent: 2
+  high:
+    label_ar: مرتفع
+    description_ar: خلل في وظيفة لا يمكن تأجيلها، أو يؤثر على عدد كبير من المستخدمين
+    resolution_business_days: 2
+    penalty_percent: 1
+  individual:
+    label_ar: فردي
+    description_ar: خطأ يؤثر على فرد أو عدد صغير جدًّا من المستخدمين، ولا يعطل وظيفة أساسية
+    resolution_business_days_min: 3
+    resolution_business_days_max: 5
+    penalty_percent: 0
+
+# تنبيه جروب الدعم عند انقضاء هذه النسبة من زمن الـ SLA
+warn_at_fraction: 0.75
+
+escalation_matrix:
+  - level: L2
+    who_ar: فريق الدعم الفني المستوى الثاني بالشركة
+    when_ar: في حدود زمن الـ SLA المحدد للتصنيف
+  - level: technical_management
+    who_ar: مدير المشروع
+    when_ar: فوري للحالات الحرجة أو المتكررة
+  - level: management_escalation
+    who_ar: الإدارة المختصة بالشركة والجهة المستفيدة
+    when_ar: عند تجاوز زمن الـ SLA أو وجود تأثير جوهري على الخدمة

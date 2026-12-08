@@ -11,17 +11,33 @@ from app.core.kb_search import KnowledgeBase
 from app.core.reference import Reference
 from app.core.store import Store
 from app.integrations.jira import JiraClient
-from app.integrations.llm import ClaudeAnalyzer, OfflineAnalyzer
+from app.integrations.llm import ClaudeAnalyzer
+from app.integrations.local import HybridAnalyzer, LocalAnalyzer
+
+
+def make_analyzer(s: config.Settings, kb_dir):
+    """ANALYZER_MODE: local (بدون Claude) | hybrid (Claude عند انخفاض الثقة فقط) | claude.
+    الافتراضي: local لو لا يوجد مفتاح، وclaude لو وُجد."""
+    has_key = bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
+    mode = (os.environ.get("ANALYZER_MODE") or ("claude" if has_key else "local")).strip().lower()
+    if mode in ("hybrid", "claude") and not has_key:
+        logging.warning("ANALYZER_MODE=%s يحتاج مفتاح Claude؛ سيعمل البوت محليًّا.", mode)
+        mode = "local"
+    local = LocalAnalyzer(kb_dir)
+    if not local.ocr:
+        logging.warning("tesseract غير مثبت: فحص صور الشاشة محليًّا معطّل، ويتولاه المراجع.")
+    logging.info("وضع التحليل: %s", mode)
+    if mode == "claude":
+        return ClaudeAnalyzer(model=s.llm_model)
+    if mode == "hybrid":
+        return HybridAnalyzer(local, ClaudeAnalyzer(model=s.llm_model))
+    return local
 
 
 def build_engine(s: config.Settings | None = None) -> Engine:
     s = s or config.settings()
     kb_dir = s.kb_build.parent
-    if os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"):
-        analyzer = ClaudeAnalyzer(model=s.llm_model)
-    else:
-        logging.warning("لا يوجد مفتاح Claude: يعمل البوت بالبحث فقط، وكل رد يمر على المراجع.")
-        analyzer = OfflineAnalyzer()
+    analyzer = make_analyzer(s, kb_dir)
     if not s.jira_enabled:
         logging.warning("Jira غير مُعدّ: التذاكر تُسجَّل محليًّا بمفاتيح LOCAL-n.")
     if not s.reviewers_chat_id:

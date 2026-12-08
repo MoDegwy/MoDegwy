@@ -668,7 +668,8 @@ class Engine:
 
     def _record(self, ticket: Ticket, draft: Draft, final: str | None, outcome: str, sender: str | None) -> None:
         review.record(self.reviews_path, question=ticket.description, draft=draft.text, final_text=final,
-                      outcome=outcome, category=draft.category, severity=draft.severity, reviewer=sender)
+                      outcome=outcome, category=draft.category, severity=draft.severity, reviewer=sender,
+                      responsibility=ticket.responsibility)
         try:
             self.kb = KnowledgeBase.load(self.kb_build, self.reviews_path.parent)
         except Exception:  # noqa: BLE001

@@ -41,12 +41,12 @@ def needs_review(*, category: str, severity: str | None, confidence: float, stat
 
 
 def record(path: Path, *, question: str, draft: str, final_text: str | None, outcome: str, category: str,
-           severity: str | None, reviewer: str | None) -> None:
+           severity: str | None, reviewer: str | None, responsibility: str | None = None) -> None:
     """حفظ نتيجة المراجعة مادةً للتعلم (kb/reviews.jsonl)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a", encoding="utf-8") as fh:
         fh.write(json.dumps({
             "at": datetime.now(timezone.utc).isoformat(), "question": question, "draft": draft,
             "final_text": final_text, "outcome": outcome, "category": category, "severity": severity,
-            "reviewer": reviewer,
+            "responsibility": responsibility, "reviewer": reviewer,
         }, ensure_ascii=False) + "\n")

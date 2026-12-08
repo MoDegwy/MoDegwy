@@ -13,6 +13,7 @@ dependencies = [
     "httpx>=0.27",
     "pydantic>=2.7",
     "tzdata",
+    "pillow",
 ]
 
 [tool.setuptools.packages.find]

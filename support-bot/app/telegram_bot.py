@@ -71,9 +71,9 @@ class TelegramBot:
     def __init__(self, engine: Engine, token: str, media_dir: Path):
         self.engine = engine
         self.media_dir = Path(media_dir)
-        self.app = Application.builder().token(token).build()
+        self.app = Application.builder().token(token).post_init(self._post_init).build()
         self.app.add_handler(CommandHandler("chatid", self.on_chatid))
-        self.app.add_handler(CommandHandler(["start", "menu", "cancel", "profile"], self.on_command))
+        self.app.add_handler(CommandHandler(["start", "menu", "cancel", "profile", "mine"], self.on_command))
         self.app.add_handler(CallbackQueryHandler(self.on_button))
         self.app.add_handler(MessageHandler(filters.PHOTO | filters.VIDEO | filters.Document.ALL, self.on_media))
         self.app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, self.on_text))
@@ -137,6 +137,19 @@ class TelegramBot:
         f = await obj.get_file()
         await f.download_to_drive(dest)
         await self._run(self.engine.on_media, uid, msg.chat.id, kind, str(dest), mime, msg.caption or "")
+
+    async def _post_init(self, app: Application) -> None:
+        app.create_task(self._followup_loop())
+
+    async def _followup_loop(self) -> None:
+        """متابعة دورية: حالة تذاكر Jira، ومواعيد الـ SLA، وتذكير المراجعين."""
+        minutes = self.engine.followup.cfg.get("poll_minutes") or 5
+        while True:
+            await asyncio.sleep(minutes * 60)
+            try:
+                await self._run(self.engine.followup.tick)
+            except Exception:  # noqa: BLE001
+                log.exception("followup tick failed")
 
     def run(self) -> None:
         self.app.run_polling(allowed_updates=Update.ALL_TYPES)

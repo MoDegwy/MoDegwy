@@ -68,6 +68,7 @@ class Draft:
     review_msg_id: int | None = None
     created_at: str = field(default_factory=lambda: now_utc().isoformat())
     reviewed_at: str | None = None
+    reminded: bool = False
 
 
 _SCHEMA = """

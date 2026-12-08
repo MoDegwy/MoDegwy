@@ -98,6 +98,8 @@ class Engine:
         self.intake = config.load("intake")
         self.routing = config.load("routing")
         self.sla_cfg = config.load("sla")
+        from app.core.followup import Followup
+        self.followup = Followup(self)
 
     # ================================================================ أدوات
     def _role(self, user: User) -> dict:
@@ -116,7 +118,7 @@ class Engine:
 
     def _menu(self, chat_id: int, text: str = T["menu"]) -> Out:
         return Out(chat_id, text, [[("📝 الإبلاغ عن مشكلة", "m:problem"), ("❓ سؤال عن طريقة عمل", "m:howto")],
-                                   [("👤 تعديل بياناتي", "m:profile")]])
+                                   [("📋 بلاغاتي", "m:mine"), ("👤 تعديل بياناتي", "m:profile")]])
 
     # ================================================================ نقاط الدخول
     def on_start(self, tg_id: int) -> list[Out]:
@@ -131,10 +133,14 @@ class Engine:
         text = (text or "").strip()
         if self.reviewers_chat_id and chat_id == self.reviewers_chat_id:
             return self._reviewer_text(tg_id, text, sender)
+        if self.support_chat_id and chat_id == self.support_chat_id:
+            return self.followup.on_support_text(tg_id, text, sender)
         if chat_id != tg_id:
             return []  # البوت لا يرد على رسائل الجروبات الأخرى
         if text in ("/start", "/menu"):
             return self.on_start(tg_id)
+        if text == "/mine":
+            return self.followup.my_tickets(tg_id)
         if text == "/cancel":
             return self._cancel(tg_id)
         if text == "/profile":
@@ -202,6 +208,12 @@ class Engine:
             if not self.reviewers_chat_id or chat_id != self.reviewers_chat_id:
                 return []
             return self._review_button(tg_id, data, sender)
+        if data.startswith("sp:"):
+            if not self.support_chat_id or chat_id != self.support_chat_id:
+                return []
+            return self.followup.on_support_button(tg_id, data, sender)
+        if chat_id != tg_id:
+            return []
         user = self.store.get_user(tg_id)
         kind, _, val = data.partition(":")
         if kind == "k":
@@ -228,6 +240,8 @@ class Engine:
             text = user.state_data.get("text", "") if kind == "w" else ""
             if val == "profile":
                 return self._begin_registration(user)
+            if val == "mine":
+                return self.followup.my_tickets(tg_id)
             if val == "problem":
                 if self.store.open_ticket_for(tg_id):
                     return [Out(tg_id, T["open_exists"], [[("إلغاء البلاغ", "x:cancel")]])]
@@ -249,6 +263,8 @@ class Engine:
             return self._confirm(user, int(val), solved=False)
         if kind == "x":
             return self._cancel(tg_id)
+        if kind in ("fy", "fn"):
+            return self.followup.on_user_confirm(tg_id, int(val), solved=kind == "fy")
         return []
 
     # ================================================================ التسجيل
@@ -517,8 +533,9 @@ class Engine:
             if route.get("telegram_mention"):
                 msg += f"\n@{route['telegram_mention']}"
             if ticket.severity == "critical":
-                msg = "🚨 عطل حرج: يجب إبلاغ الشركة هاتفيًّا الآن بحسب العقد 🚨\n\n" + msg
-            out.append(Out(self.support_chat_id, msg))
+                msg = ("🚨 عطل حرج: يجب إبلاغ الشركة هاتفيًّا الآن، وإبلاغ مدير المشروع فورًا، بحسب العقد 🚨\n\n"
+                       + msg)
+            out.append(Out(self.support_chat_id, msg, self.followup.support_buttons(ticket)))
         return out
 
     # ================================================================ المراجعة

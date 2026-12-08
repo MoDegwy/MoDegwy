@@ -23,6 +23,20 @@ def adf(paragraphs: list[str]) -> dict:
         for p in paragraphs]}
 
 
+def adf_text(node) -> str:
+    """تحويل ADF إلى نص عادي (فقرة لكل سطر)."""
+    if node is None:
+        return ""
+    if isinstance(node, str):
+        return node
+    if node.get("type") == "text":
+        return node.get("text", "")
+    if node.get("type") == "hardBreak":
+        return "\n"
+    inner = "".join(adf_text(c) for c in node.get("content") or [])
+    return inner + "\n" if node.get("type") in ("paragraph", "heading", "listItem") else inner
+
+
 @dataclass
 class IssueRequest:
     project: str
@@ -84,6 +98,30 @@ class JiraClient:
         r.raise_for_status()
 
     def comment(self, key: str, lines: list[str]) -> None:
-        if not self.enabled:
+        if not self.enabled or not key or key.startswith("LOCAL-"):
             return
         self.http.post(f"/rest/api/3/issue/{key}/comment", json={"body": adf(lines)}).raise_for_status()
+
+    def add_label(self, key: str, label: str) -> None:
+        if not self.enabled or not key or key.startswith("LOCAL-"):
+            return
+        self.http.put(f"/rest/api/3/issue/{key}",
+                      json={"update": {"labels": [{"add": label}]}}).raise_for_status()
+
+    def get_issue(self, key: str) -> dict | None:
+        """الحالة وفئتها (new|indeterminate|done) والحل والتعليقات كنص."""
+        if not self.enabled:
+            return None
+        r = self.http.get(f"/rest/api/3/issue/{key}", params={"fields": "status,resolution,comment"})
+        if r.status_code == 404:
+            log.warning("التذكرة %s غير موجودة في Jira", key)
+            return None
+        r.raise_for_status()
+        f = r.json()["fields"]
+        comments = (f.get("comment") or {}).get("comments") or []
+        return {
+            "status": f["status"]["name"],
+            "category": f["status"].get("statusCategory", {}).get("key", ""),
+            "resolution": (f.get("resolution") or {}).get("name"),
+            "comments": [{"id": c["id"], "text": adf_text(c.get("body"))} for c in comments],
+        }
